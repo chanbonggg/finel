@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/metadata-utils";
     import { PARTNERS } from "@/constants/partners";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -54,7 +55,7 @@ export default function AboutPage() {
         <div className="site-section">
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+                dangerouslySetInnerHTML={{ __html: safeJsonLd(localBusinessJsonLd) }}
             />
 
             <div className="site-container">

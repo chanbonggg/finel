@@ -2,7 +2,6 @@ package com.finel.backend.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -76,7 +75,9 @@ class SecurityIntegrationTest {
         ReflectionTestUtils.setField(admin, "id", 1);
         when(adminRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
 
-        Cookie auth = mvc.perform(post("/api/auth/login").with(csrf())
+        Cookie csrf = mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("XSRF-TOKEN");
+        Cookie auth = mvc.perform(post("/api/auth/login").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin\",\"password\":\"correct-password\"}"))
                 .andExpect(status().isOk())
@@ -120,5 +121,14 @@ class SecurityIntegrationTest {
         assertThat(output).contains("security authentication failed")
                 .doesNotContain(jwt)
                 .doesNotContain("signature-secret");
+    }
+
+    @Test
+    void onlyInquiryPostIsExemptFromCsrf() throws Exception {
+        mvc.perform(post("/api/inquiries").contentType(MediaType.APPLICATION_JSON).content("{"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/inquiries")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("CSRF_INVALID"));
+        mvc.perform(delete("/api/inquiries")).andExpect(status().isForbidden());
     }
 }

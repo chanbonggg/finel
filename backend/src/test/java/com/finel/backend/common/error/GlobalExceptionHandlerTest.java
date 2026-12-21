@@ -67,4 +67,14 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
         assertThat(response.getHeaders().getAllow()).containsExactly(org.springframework.http.HttpMethod.POST);
     }
+
+    @Test
+    void badRequestReturnsPublicMessageWithoutCauseOrStackTrace() throws Exception {
+        var exception = new IllegalArgumentException("제품명이 필요합니다.", new java.io.IOException("private detail"));
+        var response = new GlobalExceptionHandler().badRequest(exception);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(response.getBody());
+        assertThat(json).contains("제품명이 필요합니다.")
+                .doesNotContain("private detail", "cause", "stackTrace", "IOException", "IllegalArgumentException");
+    }
 }

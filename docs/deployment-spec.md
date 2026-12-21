@@ -7,35 +7,30 @@ unit contains only the application delivery boundary: Next.js, Spring Boot,
 PostgreSQL, and Nginx. It does not provision a server, configure DNS, obtain TLS
 certificates, install Tailscale, or introduce n8n/RAG/CI.
 
-The deployment must be reproducible from the repository plus an untracked
-production environment file and TLS certificate files.
+Cloudflare Tunnel terminates public HTTPS. Keep production settings outside Git.
 
 ## Target topology
 
 ```text
-Internet / Tailscale
-        |
-    Nginx :80/:443
-      |          |
-  /api/*      all other paths
-      |          |
-Spring :8080   Next.js :3000
-      |
-PostgreSQL :5432
+Cloudflare Tunnel -> bundled Nginx (127.0.0.1:8081) or shared Nginx (finel-proxy)
+                      | /api/ -> finel-backend -> postgres (finel-db)
+                      | /     -> finel-frontend
 ```
 
-Only Nginx publishes host ports. PostgreSQL, Spring Boot, and Next.js communicate
-on the private Compose network. `/internal/revalidate` is a Next.js route, not a
-Spring API route; Nginx must return `403` for every external `/internal/` request.
-Spring calls that route directly over the Compose network.
+Compose allocates subnets automatically. The bundled proxy, frontend and backend
+share `finel-internal`. Only the backend and PostgreSQL join the internal-only
+`finel-db`. Spring calls Next directly for cache invalidation. In the shared
+deployment the override removes bundled Nginx and attaches both application
+services to the external `finel-proxy` network.
 
 ## Repository deliverables
 
 | Path | Responsibility |
 | --- | --- |
 | `frontend/Dockerfile` | Builds and runs the production Next.js server without copying development files or `.env` files into the image. |
-| `docker-compose.yml` | Defines Nginx, frontend, backend, PostgreSQL, their private network, named database volume, health/start ordering, and only ports 80/443. |
-| `nginx/conf.d/finel.conf` | HTTPS redirect, TLS virtual host, proxy routing, forwarding headers, upload size limit, and `/internal/` denial. |
+| `docker-compose.yml` | App services, isolated database network, persistent volume and loopback-only proxy binding. |
+| `nginx/conf.d/finel.tunnel.conf` | Bundled Cloudflare Tunnel origin. |
+| `deploy/ops/` | Shared proxy proposal, override, verification and rollback instructions. |
 | `.dockerignore` | Excludes repository secrets, Git metadata, build outputs, dependencies, IDE files, and unrelated local artifacts from the Compose build context. |
 | `backend/.dockerignore` | Excludes backend secrets, Gradle output, and local artifacts from the backend image context. |
 | `frontend/.dockerignore` | Excludes frontend secrets, dependencies, Next build output, and local artifacts from the frontend image context. |
@@ -47,7 +42,7 @@ Spring calls that route directly over the Compose network.
 ### `postgres`
 
 - Uses a pinned PostgreSQL major image and a named volume mounted at
-  `/var/lib/postgresql/data`.
+  `/var/lib/postgresql`.
 - Reads only `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` from the
   untracked root `.env`.
 - Has no `ports` entry. Its only consumer is `finel-backend`.
@@ -79,24 +74,22 @@ Spring calls that route directly over the Compose network.
 
 ### `nginx`
 
-- Is the only service with host bindings: `80:80` and `443:443`.
-- Mounts the repository-managed Nginx configuration read-only.
-- Mounts TLS certificate files from the server-local ignored `nginx/certs/`
-  directory and serves ACME HTTP-01 challenge files from server-local
-  `nginx/acme-challenge/`.
-- Proxies `/api/` to `http://finel-backend:8080`; all normal site paths to
-  `http://finel-frontend:3000`; and returns `403` before proxying `/internal/`.
+The bundled proxy publishes only `127.0.0.1:8081:80`. The shared proxy uses the
+Finel server block described in [the operations guide](../deploy/ops/README.md).
 
 ## Nginx behavior
 
-1. The port 80 server serves `/.well-known/acme-challenge/` from the ACME mount,
-   then redirects every other request to the equivalent HTTPS URL.
-2. The port 443 server uses the server-local certificate and key.
-3. It sets `client_max_body_size 10m` for product-image upload requests.
-4. Proxied requests preserve `Host`, the client IP chain, original scheme, and
-   upgrade/connection headers.
-5. Neither Spring Actuator nor `/internal/*` is intentionally public. Actuator
-   has no public proxy location; `/internal/*` is explicitly denied.
+- Route `/api/` to Spring and other public paths to Next. Deny `/internal` and
+  descendants with 403. Limit request bodies to 10 MiB.
+- Trust CF-Connecting-IP only from the configured tunnel peer. Replace both CF
+  and XFF headers with the resolved address. The bundled configuration trusts
+  only container loopback until the operator verifies the actual tunnel peer.
+- Spring trusts no proxy by default. Configure comma-separated literal IPv4 or
+  IPv6 CIDRs, preferably /32 or /128. Invalid entries and /0 fail startup.
+  Trusted peers may supply one CF address or, only when absent, one XFF address.
+  Without trust, requests share the direct peer's rate limit.
+- HTTPS security headers include HSTS and Report-Only CSP with Google Maps
+  frames and Cloudinary images. The report endpoint discards payloads.
 
 ## Production environment contract
 
@@ -106,6 +99,7 @@ and backend/PostgreSQL runtime variables. Required categories are:
 | Category | Variables | Consumer |
 | --- | --- | --- |
 | Database | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL, Spring |
+| Rate limiting | `TRUSTED_PROXY_CIDRS` (empty by default) | Spring |
 | Public routing | `PUBLIC_SITE_URL`, `FRONTEND_ORIGIN` | Compose build, Spring CORS |
 | Cookie/auth | `JWT_SECRET`, `AUTH_COOKIE_SECURE=true`, `AUTH_COOKIE_DOMAIN` | Spring |
 | External services | `MAIL_*`, `CLOUDINARY_*` | Spring |
@@ -133,7 +127,7 @@ the same `/internal/revalidate` path through Nginx.
 
 `deploy/README.md` must document these exact operations:
 
-- first deployment: clone, create root `.env`, provide certificates, then
+- first deployment: clone, create root `.env`, configure the tunnel, then
   `docker compose up -d --build`;
 - update: fetch the intended Git revision, build/start, and inspect status/logs;
 - rollback: check out the previous known-good revision and rerun Compose build/start;
@@ -154,6 +148,6 @@ deployment environment:
 - cache invalidation occurs after a successful mutation, but a forced frontend
   invalidation failure does not fail the mutation;
 - database data persists through `docker compose restart`;
-- only 80/443 are externally reachable and `/internal/*` is `403` externally;
+- no application ports are publicly bound and `/internal/*` is `403` externally;
 - logs do not contain secret values;
 - backup and restore verification succeeds.

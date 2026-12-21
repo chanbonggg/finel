@@ -37,7 +37,7 @@ class CloudinaryUploadServiceTest {
                 new CloudinaryProperties("demo-cloud", "api-key-sensitive", "", "folder"));
         String expectedSignature = "418a3809a00b1b3cde63082446e667cfbc77d5e6";
         MockMultipartFile file = new MockMultipartFile(
-                "file", "secret-file-name.png", MediaType.IMAGE_PNG_VALUE, new byte[] {1, 2, 3});
+                "file", "secret-file-name.png", MediaType.IMAGE_PNG_VALUE, png());
 
         assertThatThrownBy(() -> service.upload(file))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -121,7 +121,7 @@ class CloudinaryUploadServiceTest {
                     assertThat(request.getHeaders().getContentType()).satisfies(contentType ->
                             assertThat(contentType).isNotNull().matches(MediaType.MULTIPART_FORM_DATA::isCompatibleWith));
                     String body = ((MockClientHttpRequest) request).getBodyAsString(StandardCharsets.UTF_8);
-                    assertThat(body).contains(
+                    assertThat(body).doesNotContain("secret-file-name.png").contains(
                             "name=\"file\"",
                             "name=\"api_key\"",
                             "api-key-sensitive",
@@ -145,6 +145,68 @@ class CloudinaryUploadServiceTest {
 
     private static MockMultipartFile uploadFile() {
         return new MockMultipartFile(
-                "file", "secret-file-name.png", MediaType.IMAGE_PNG_VALUE, new byte[] {1, 2, 3});
+                "file", "secret-file-name.png", MediaType.IMAGE_PNG_VALUE, png());
+    }
+
+    private static byte[] png() {
+        try (var buffer = new java.io.ByteArrayOutputStream()) {
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(1, 1, 1), "png", buffer);
+            return buffer.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Test
+    void rejectsEmptyMalformedTruncatedAndMismatchedImages() {
+        for (byte[] bytes : new byte[][] { {}, {1, 2, 3}, java.util.Arrays.copyOf(png(), 32) }) {
+            assertThatThrownBy(() -> service.upload(new MockMultipartFile("file", "x.png", "image/png", bytes)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThatThrownBy(() -> service.upload(new MockMultipartFile("file", "x.jpg", "image/jpeg", png())))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void acceptsExactlyFiveMiB() {
+        server.expect(requestTo(CLOUDINARY_URL))
+                .andRespond(withSuccess("{\"secure_url\":\"https://example.org/test.png\"}", MediaType.APPLICATION_JSON));
+        service.upload(new MockMultipartFile("file", "x.png", "image/png",
+                java.util.Arrays.copyOf(png(), 5 * 1024 * 1024)));
+        server.verify();
+    }
+
+    private static MockMultipartFile binaryPng(int width, int height) throws java.io.IOException {
+        var buffer = new java.io.ByteArrayOutputStream();
+        var image = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_BYTE_BINARY);
+        javax.imageio.ImageIO.write(image, "png", buffer);
+        return new MockMultipartFile("file", "x.png", "image/png", buffer.toByteArray());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"8192,1953", "1953,8192", "4000,4000"})
+    void acceptsDimensionsWithinLimits(int width, int height) throws Exception {
+        server.expect(requestTo(CLOUDINARY_URL))
+                .andRespond(withSuccess("{\"secure_url\":\"https://example.org/test.png\"}", MediaType.APPLICATION_JSON));
+        service.upload(binaryPng(width, height));
+        server.verify();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"8193,1", "1,8193", "4001,4000", "8192,1954", "8192,8192"})
+    void rejectsOversizedDimensions(int width, int height) throws Exception {
+        var file = binaryPng(width, height);
+        assertThatThrownBy(() -> service.upload(file)).isInstanceOf(IllegalArgumentException.class)
+                .hasRootCauseMessage("Invalid dimensions");
+    }
+
+    @Test
+    void decodesWebpWithRegisteredReader() {
+        byte[] webp = java.util.Base64.getDecoder().decode(
+                "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoBAAEAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=");
+        server.expect(requestTo(CLOUDINARY_URL))
+                .andRespond(withSuccess("{\"secure_url\":\"https://example.org/test.webp\"}", MediaType.APPLICATION_JSON));
+        service.upload(new MockMultipartFile("file", "x.webp", "image/webp", webp));
+        server.verify();
     }
 }

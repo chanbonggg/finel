@@ -14,6 +14,11 @@
 - 명시 요청 없이 DB 데이터/스키마를 변경하거나 Flyway migration을 실행하지 않는다. 기존 DB는 `ddl-auto=validate` 전제를 유지한다.
 - 기존 작업트리 변경은 사용자 소유로 간주하며 요청 범위 밖 파일을 되돌리거나 정리하지 않는다.
 
+## 배포 경계
+
+- 번들 Nginx는 `nginx/conf.d/finel.tunnel.conf`, 공용 프록시 반영 제안은 `deploy/ops/`에서 관리한다. 운영 파일 및 공용 프록시 reload는 명시적 승인 없이 변경·실행하지 않는다.
+- Compose의 `finel-internal` 이름을 유지하고 `finel-db`에는 PostgreSQL과 백엔드만 연결한다. 두 배포 구성의 병합과 Nginx 문법을 격리 환경에서 검증한다.
+
 ## 변경 완료 기준
 
 - 프론트 API 변경: `frontend`에서 `npm run lint`와 `npm run build`.

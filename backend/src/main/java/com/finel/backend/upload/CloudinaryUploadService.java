@@ -1,6 +1,9 @@
 package com.finel.backend.upload;
 
 import java.io.IOException;
+import java.io.ByteArrayInputStream;
+import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -56,11 +59,11 @@ public class CloudinaryUploadService {
     }
 
     public ImageUploadResponse upload(MultipartFile file) {
-        validate(file);
+        ByteArrayResource image = validate(file);
         ensureConfigured();
 
         Map<String, String> signedParams = signedUploadParams();
-        LinkedMultiValueMap<String, Object> body = uploadBody(file, signedParams);
+        LinkedMultiValueMap<String, Object> body = uploadBody(image, signedParams);
         Map<String, Object> response = uploadToCloudinary(body);
         return imageUploadResponse(response);
     }
@@ -83,9 +86,9 @@ public class CloudinaryUploadService {
         return signedParams;
     }
 
-    private LinkedMultiValueMap<String, Object> uploadBody(MultipartFile file, Map<String, String> signedParams) {
+    private LinkedMultiValueMap<String, Object> uploadBody(ByteArrayResource image, Map<String, String> signedParams) {
         LinkedMultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
-        body.add(FIELD_FILE, resource(file));
+        body.add(FIELD_FILE, image);
         body.add(FIELD_API_KEY, properties.apiKey());
         body.add(FIELD_SIGNATURE, sign(signedParams));
         signedParams.forEach(body::add);
@@ -122,26 +125,46 @@ public class CloudinaryUploadService {
         return new ImageUploadResponse(true, secureUrl, publicId);
     }
 
-    private void validate(MultipartFile file) {
+    private ByteArrayResource validate(MultipartFile file) {
         if (file == null || file.isEmpty()) throw new IllegalArgumentException("Image file is required.");
         if (file.getSize() > MAX_IMAGE_BYTES) throw new IllegalArgumentException("Image file must be 5MB or smaller.");
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase(Locale.ROOT))) {
             throw new IllegalArgumentException("Only JPEG, PNG, WebP, or GIF images can be uploaded.");
         }
-    }
 
-    private ByteArrayResource resource(MultipartFile file) {
         try {
             byte[] bytes = file.getBytes();
+            String format = verifyImage(bytes, contentType);
+            String filename = java.util.UUID.randomUUID() + "." + format;
             return new ByteArrayResource(bytes) {
-                @Override
-                public String getFilename() {
-                    return file.getOriginalFilename() == null ? "upload" : file.getOriginalFilename();
-                }
+                @Override public String getFilename() { return filename; }
             };
-        } catch (IOException e) {
-            throw new IllegalArgumentException("Image file could not be read.");
+        } catch (IOException | RuntimeException invalidImage) {
+            throw new IllegalArgumentException("Invalid image.", invalidImage);
+        }
+    }
+
+    private static String verifyImage(byte[] bytes, String contentType) throws IOException {
+        try (var input = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
+            // ImageIO selects readers by the stream signature, independent of the supplied filename.
+            var readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) throw new IOException("Unknown image signature");
+            var reader = readers.next();
+            try {
+                reader.setInput(input, true, true);
+                String format = reader.getFormatName().toLowerCase(Locale.ROOT);
+                if (!contentType.equalsIgnoreCase("image/" + format)) throw new IOException("Unexpected format");
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if (width <= 0 || height <= 0 || width > 8192 || height > 8192
+                        || (long) width * height > 16_000_000L) throw new IOException("Invalid dimensions");
+                // Intentionally reject images ImageIO cannot decode, including some CMYK JPEGs.
+                reader.read(0).flush();
+                return format;
+            } finally {
+                reader.dispose();
+            }
         }
     }
 

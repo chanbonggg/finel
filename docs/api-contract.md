@@ -151,15 +151,19 @@ Spring에서도 최소한 다음 두 필드는 유지한다.
 - `inquirySaved`는 문의 등록 API 전용 필드이며 전역 공통 응답 필드로 승격하지 않는다.
 - 문의 DB 저장 실패에서는 `inquirySaved=false`를 반환한다. 메일 발송은 저장 후 비동기로 예약하며 실패를 HTTP 응답에 반영하지 않는다.
 
+### 공개 요청 속도 제한
+
+로그인은 1분에 5회, 공개 문의 등록은 10분에 3회까지 허용한다. IPv4는 주소별로, IPv6는 /64 접두사별로 집계한다. IPv4 매핑 IPv6는 같은 IPv4 주소와 합산한다. 같은 규칙에 매칭되는 퍼센트 인코딩 경로도 한도를 공유한다. 한도 초과 또는 만료 항목 정리 후에도 새 카운터를 할당할 수 없으면 HTTP 429와 `RATE_LIMITED`를 반환한다.
+
 ### 인증 방식
 
-현재 관리자 인증은 `auth_token` httpOnly 쿠키 기반이다.
+관리자 인증은 `auth_token` HttpOnly 쿠키의 JWT를 요청마다 검증한다. 인증 상태나 인증 전 요청을 서버 세션에 저장하지 않으며 200·401·403 응답에서 `JSESSIONID`를 발급하지 않는다.
 
 ```text
 Cookie: auth_token=<JWT>
 ```
 
-Spring 전환 초기에는 이 방식을 유지하는 것이 가장 안전하다.
+공개 경로는 만료되거나 잘못된 인증 쿠키를 무시한다. 내부 상태 확인 경로 `/actuator/health`도 동일하며, 외부 프록시에 공개하지 않는다. 보호 경로에서 잘못된 JWT는 401을 반환한다.
 
 확정 JWT 기준:
 
@@ -690,7 +694,7 @@ GET /api/auth/csrf
 }
 ```
 
-응답은 `XSRF-TOKEN` cookie를 함께 발급한다. `auth_token`은 HttpOnly를 유지하고 `XSRF-TOKEN`만 프론트에서 읽을 수 있다. 공개 문의 등록 `POST /api/inquiries`는 cookie 인증을 사용하지 않으므로 CSRF 검사에서 제외한다.
+응답은 `XSRF-TOKEN` cookie를 함께 발급한다. 인증된 변경 요청과 `GET /api/auth/verify`는 기존 CSRF 쿠키를 지우지 않으므로 연속 요청에 같은 쿠키와 헤더를 사용할 수 있다. `auth_token`은 HttpOnly를 유지하고 `XSRF-TOKEN`만 프론트에서 읽을 수 있다. 공개 문의 등록 `POST /api/inquiries`는 cookie 인증을 사용하지 않으므로 CSRF 검사에서 제외한다.
 
 ## 7. 제품 API
 
@@ -771,7 +775,7 @@ Success response:
 - `companyId`는 `product.category.companyId`에서 꺼내 제품 응답 최상위에 넣는다.
 - 사용자 제품 목록과 문의 제품 선택은 이 응답을 사용한다.
 - `isVisible=false` 제품은 공개 페이지에 노출하지 않는다.
-- 관리자 전체 목록은 `GET /api/products?includeHidden=true`를 사용하며 관리자 인증이 필요하다.
+- 관리자 전체 목록은 `GET /api/products?includeHidden=true`를 사용하며 관리자 인증이 필요하다. `includeHidden`이 중복되면 첫 번째 값으로 인증 여부와 조회 범위를 판단한다.
 
 관리자 전체 목록 요청:
 
@@ -2205,7 +2209,13 @@ authenticated admin:
   DELETE /api/inquiries/*
 ```
 
-CSRF는 인가와 별도로 적용한다. 로그인과 authenticated admin의 POST/PATCH/DELETE는 `X-XSRF-TOKEN`이 없으면 403을 반환한다. Security matcher는 query parameter를 구분하지 않으므로 `GET /api/products?includeHidden=true`의 관리자 검증은 Controller/Service에서도 반드시 수행한다.
+로그인과 관리자 POST·PUT·PATCH·DELETE는 유효한 `auth_token`이 있어도 `XSRF-TOKEN` 쿠키와 일치하는 `X-XSRF-TOKEN` 헤더가 필요하다. 요청 파라미터로 대체할 수 없다. 공개 `POST /api/inquiries`는 제외하며 GET과 OPTIONS에는 CSRF 검사를 적용하지 않는다.
+
+- 보호 경로에서 만료되거나 잘못된 JWT는 CSRF 검사 전에 401을 반환한다.
+- JWT가 없거나 유효할 때 변경 요청의 CSRF가 누락되거나 불일치하면 403과 `errorCode: CSRF_INVALID`를 반환한다. CSRF가 유효해도 인증이 필요한 경로에 JWT가 없으면 401이다.
+- 현재 프론트의 POST·PATCH·DELETE 요청은 CSRF 오류 시 캐시를 비우고 다음 변경 요청에서 토큰을 다시 발급받는다. PUT을 추가할 때도 동일한 헤더 처리가 필요하다.
+
+Security matcher는 query parameter를 구분하지 않으므로 `GET /api/products?includeHidden=true`의 관리자 검증은 Controller/Service에서도 반드시 수행한다.
 
 주의:
 
@@ -2319,6 +2329,7 @@ export async function apiFetch(path: string, init?: RequestInit) {
 주의:
 
 - Cloudinary 업로드는 Spring `/api/uploads/images`를 통해 수행한다. 브라우저에서 Cloudinary unsigned preset을 직접 호출하지 않는다.
+- 관리자 이미지 업로드는 최대 5 MiB(포함)이며 JPEG, PNG, WebP, GIF만 지원한다. 선언한 MIME과 실제 형식이 일치하고 첫 프레임이 디코딩되어야 한다. 가로와 세로 각각 최대 8,192픽셀, 총 16,000,000픽셀까지 허용한다.
 - `https://api.cloudinary.com/v1_1/.../image/upload` 호출은 Spring 이전 대상이 아니다.
 - 나중에 보안을 강화하려면 Spring에서 signed upload를 발급하는 구조로 바꿀 수 있다.
 - GET/HEAD 요청에는 기본 `Content-Type`을 붙이지 않는다.

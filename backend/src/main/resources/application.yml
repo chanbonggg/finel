@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   application:
     name: backend
   jpa:
@@ -29,6 +33,7 @@ spring:
     baseline-on-migrate: false
 
 server:
+  forward-headers-strategy: none
   port: ${PORT:8080}
 
 management:
