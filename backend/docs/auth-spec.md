@@ -152,7 +152,7 @@ JWT_SECRET은 운영에서 필수
 프론트/백엔드 cross-origin이면 credentials CORS 허용
 로그에는 password, JWT 원문을 남기지 않음
 Spring Security CSRF를 disable하지 않음
-로그인 API는 IP 기준 기본 5회/분 rate limit
+로그인 API는 IPv4 주소 또는 IPv6 /64 기준 기본 5회/분 rate limit
 ```
 
 권한 규칙:
@@ -417,6 +417,7 @@ cookie token을 header로 보내는 SPA용 CsrfTokenRequestHandler 적용
 GET /api/auth/csrf 공개
 POST /api/inquiries만 CSRF 검사 제외
 로그인과 관리자 상태 변경 API는 X-XSRF-TOKEN 필수
+무상태 JWT 재검증과 verify 요청은 기존 XSRF-TOKEN 쿠키를 유지
 실패 시 403 + CSRF_INVALID JSON
 ```
 

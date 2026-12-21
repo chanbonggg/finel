@@ -1,0 +1,26 @@
+# Home-server settings only. Application services are defined in stacks/finel.
+services:
+  # Exclude the app repository bundled proxy on this server.
+  nginx: !reset null
+  finel-backend:
+    environment:
+      TRUSTED_PROXY_CIDRS: "172.22.0.0/16"
+    networks:
+      finel-internal:
+      finel-proxy:
+        aliases: [finel-backend]
+  finel-frontend:
+    networks:
+      finel-internal:
+      finel-proxy:
+        aliases: [finel-frontend]
+
+networks:
+  finel-proxy:
+    external: true
+    name: finel-proxy
+
+volumes:
+  finel-postgres-18-data:
+    external: true
+    name: finel_finel-postgres-18-data

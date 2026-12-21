@@ -35,7 +35,7 @@
 - `GET /api/auth/csrf`는 공개 API이며 `XSRF-TOKEN` cookie와 `X-XSRF-TOKEN` header 이름을 제공한다.
 - 로그인과 관리자 상태 변경 요청에서 CSRF를 활성화한다. 공개 `POST /api/inquiries`와 OPTIONS만 명세된 예외로 둔다.
 - cookie는 로컬에서 `Secure=false`, 운영 same-site에서 `Secure=true`, 공통 `SameSite=Lax`, `Path=/`다. 로그인과 삭제 cookie의 속성을 일치시킨다.
-- 로그인 rate limit 기본값은 IP 기준 5회/분이다. 신뢰되지 않은 `X-Forwarded-For`를 그대로 사용하지 않는다.
+- 로그인 rate limit 기본값은 IPv4 주소 또는 IPv6 /64 기준 5회/분이다. 신뢰되지 않은 `X-Forwarded-For`를 그대로 사용하지 않는다.
 
 ## 의존성과 보안
 
@@ -58,7 +58,7 @@
 
 - 누락 입력 400, 계정 없음/비밀번호 불일치 401, 성공 cookie 발급을 검증한다.
 - JWT 정상·만료·변조·비 HS256·짧은 secret을 검증한다.
-- CSRF 발급, CSRF 없는 로그인 403, 관리자 변경 API 403을 검증한다.
+- CSRF 발급, CSRF 없는 로그인 403, 관리자 변경 API 403을 검증한다. 인증된 연속 변경과 verify에서 기존 CSRF 쿠키를 만료시키거나 세션을 생성하지 않아야 한다.
 - logout cookie 속성과 verify의 200/401 경계를 검증한다.
 - 실제 secret이나 운영 계정을 테스트에 사용하지 않는다.
 - Windows에서는 `backend`에서 `.\gradlew.bat test`, 특정 테스트는 `.\gradlew.bat test --tests "완전한.테스트클래스명"`으로 실행한다.

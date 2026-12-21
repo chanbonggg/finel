@@ -15,6 +15,12 @@ launch.
    target `http://127.0.0.1:8081`. Cloudflare terminates TLS; do not add local
    certificate files or open public ports 80/443 for this stack.
 
+For the shared proxy deployment use [the operations guide](ops/README.md).
+For bundled Nginx, verify the tunnel peer before adding its exact address to
+`set_real_ip_from` in `nginx/conf.d/finel.tunnel.conf`. Set `TRUSTED_PROXY_CIDRS`
+to the verified Nginx peer seen by Spring, preferably a /32 or /128. Recheck
+after network recreation. The empty default groups requests by direct peer.
+
 ## First deployment
 
 For a fresh application database, or after completing the Neon migration below,
