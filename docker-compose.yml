@@ -63,12 +63,17 @@ services:
           NEXT_PUBLIC_API_BASE_URL: /api
           SERVER_API_BASE_URL: http://finel-backend:8080
           NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:?PUBLIC_SITE_URL must be set}
+          # Search-engine ownership meta tags; read at build time by app/layout.tsx.
+          GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+          NAVER_SITE_VERIFICATION: ${NAVER_SITE_VERIFICATION:-}
       restart: unless-stopped
       depends_on:
         - finel-backend
       environment:
         REVALIDATE_SECRET: ${REVALIDATE_SECRET:?REVALIDATE_SECRET must be set}
         SERVER_API_BASE_URL: http://finel-backend:8080
+        GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+        NAVER_SITE_VERIFICATION: ${NAVER_SITE_VERIFICATION:-}
       networks:
         - finel-internal
 
