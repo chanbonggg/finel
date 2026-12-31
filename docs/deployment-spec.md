@@ -69,6 +69,9 @@ services to the external `finel-proxy` network.
 - Receives `NEXT_PUBLIC_API_BASE_URL=/api`, `SERVER_API_BASE_URL=http://finel-backend:8080`,
   and `NEXT_PUBLIC_SITE_URL=https://<public-domain>` as build arguments because
   Next.js can inline or evaluate these during `next build`.
+- Optionally receives `NEXT_PUBLIC_GA_MEASUREMENT_ID` (from `GA_MEASUREMENT_ID`) as a build
+  argument. It is a public GA4 ID in `G-XXXXXXXXXX` form; empty or malformed values render no
+  analytics code. Changing it requires rebuilding the frontend image.
 - `NEXT_PUBLIC_API_BASE_URL` must never contain a Docker hostname: browser code
   cannot resolve the private Compose DNS name.
 
@@ -101,6 +104,7 @@ and backend/PostgreSQL runtime variables. Required categories are:
 | Database | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL, Spring |
 | Rate limiting | `TRUSTED_PROXY_CIDRS` (empty by default) | Spring |
 | Public routing | `PUBLIC_SITE_URL`, `FRONTEND_ORIGIN` | Compose build, Spring CORS |
+| Analytics (optional) | `GA_MEASUREMENT_ID` | Compose build (frontend) |
 | Cookie/auth | `JWT_SECRET`, `AUTH_COOKIE_SECURE=true`, `AUTH_COOKIE_DOMAIN` | Spring |
 | External services | `MAIL_*`, `CLOUDINARY_*` | Spring |
 | Migration | `SPRING_FLYWAY_ENABLED` | Spring |

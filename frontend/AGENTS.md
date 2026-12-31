@@ -11,6 +11,7 @@
 - 관리자 변경 요청은 API client의 credentials/CSRF 흐름을 유지한다. `proxy.ts`는 UI guard일 뿐 보안 경계가 아니다.
 - 공개 제품은 숨김 데이터를 노출하지 않으며, SSR 오류는 페이지별 `notFound`·fallback 정책을 지킨다.
 - 스타일은 기존 Tailwind/CSS 패턴과 접근성(의미 있는 버튼·label·alt·키보드 조작)을 유지한다.
+- 분석(GA4)은 `lib/analytics.ts`의 `trackEvent`만 사용한다. 측정 ID는 환경변수로만 받고, 이벤트 파라미터에 이름·연락처·문의 내용 등 개인정보를 넣지 않는다. SEO 메타(sitemap `lastModified` 등)에는 실제 변경일만 넣는다.
 
 ## 검증
 

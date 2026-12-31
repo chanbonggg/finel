@@ -119,6 +119,7 @@ cd backend
 | `NEXT_PUBLIC_API_BASE_URL` | 브라우저에서 호출할 Spring API 주소 |
 | `SERVER_API_BASE_URL` | Next.js 서버 런타임에서 호출할 Spring API 주소 |
 | `NEXT_PUBLIC_SITE_URL` | canonical, sitemap 등에 사용하는 공개 사이트 주소 |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | (선택) GA4 측정 ID `G-XXXXXXXXXX`. 비어 있거나 형식이 틀리면 분석 코드를 넣지 않는다. 빌드 시점에 반영되므로 바꾸면 프론트 이미지를 다시 빌드한다. 배포 compose에서는 `GA_MEASUREMENT_ID`로 전달 |
 | `REVALIDATE_SECRET` | Spring이 Next 캐시 갱신을 호출할 때 두 서비스가 공유하는 비밀값 |
 | `FRONTEND_ORIGIN` | Spring CORS 허용 origin |
 | `DB_URL` | PostgreSQL JDBC URL |

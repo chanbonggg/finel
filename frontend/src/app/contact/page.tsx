@@ -6,6 +6,7 @@ import { getProducts } from '@/lib/api/products';
 import { createInquiry } from '@/lib/api/inquiries';
 import type { Product } from '@/lib/api/products';
 import { isApiError } from '@/lib/api/client';
+import { trackEvent } from '@/lib/analytics';
 
 const EMPTY_CONTACT_FORM = { name: '', company: '', phone: '', email: '', product: '', message: '', agreed: false, honey: '' };
 
@@ -87,6 +88,7 @@ function ContactContent() {
                     message: formData.message,
                 });
 
+            trackEvent('generate_lead', { form: 'contact' });
             alert(`문의가 성공적으로 접수되었습니다!\n담당자가 ${formData.phone}으로 곧 연락드리겠습니다.`);
             setFormData(EMPTY_CONTACT_FORM);
 
@@ -94,6 +96,7 @@ function ContactContent() {
             console.error("전송 에러:", error);
 
             if (isApiError(error) && error.status === 502 && error.data?.inquirySaved === true) {
+                trackEvent('generate_lead', { form: 'contact' });
                 alert(`문의가 성공적으로 접수되었습니다!\n담당자가 ${formData.phone}으로 곧 연락드리겠습니다.`);
                 setFormData(EMPTY_CONTACT_FORM);
             } else if (isApiError(error) && error.status === 400) {
