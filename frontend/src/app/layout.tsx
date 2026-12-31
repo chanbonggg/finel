@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { getSiteUrl } from "@/lib/site-url";
 import { SEO } from "@/constants/seo";
 import "./globals.css";
@@ -60,8 +61,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 const siteJsonLd = {
@@ -114,6 +113,7 @@ export default function RootLayout({
           <main className="min-h-screen">{children}</main>
           <Footer />
         </div>
+        <GoogleAnalytics />
       </body>
     </html>
   );
