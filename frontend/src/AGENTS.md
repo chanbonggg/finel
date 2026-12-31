@@ -6,7 +6,7 @@
 - `features/`: 제품·문의·관리자 등 도메인 UI, 상태, 훅.
 - `components/`: 여러 도메인에서 재사용하는 표시 컴포넌트.
 - `lib/api/`: Spring API base URL, credentials, CSRF, DTO 변환의 단일 진입점.
-- `proxy.ts`: `/chanyoung` UI 접근 시 Spring `/api/auth/verify` 상태를 확인하는 fail-closed guard.
+- `proxy.ts`: 런타임 `ADMIN_HOST`에서만 `/`, `/login`을 내부 `/chanyoung` 경로로 rewrite한다. 공개 호스트와 같은 설정은 거부한다. 모든 호스트에서 내부 경로 직접 요청은 404로 차단한다. App Router 전용이므로 `/_next/data/`는 정적 자원 허용보다 먼저 차단한다.
 
 ## 경계 규칙
 

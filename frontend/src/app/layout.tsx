@@ -1,9 +1,8 @@
-import { safeJsonLd } from "@/lib/metadata-utils";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Navbar from "@/components/Navbar";
+import PublicOnly, { PublicScripts } from "./PublicOnly";
 import Footer from "@/components/Footer";
-import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { getSiteUrl } from "@/lib/site-url";
 import { SEO } from "@/constants/seo";
 import "./globals.css";
@@ -63,39 +62,6 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const siteJsonLd = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": `${siteUrl}/#organization`,
-      name: SEO.siteName,
-      alternateName: [SEO.siteNameKo, "finel"],
-      description: SEO.companyName,
-      url: siteUrl,
-      logo: `${siteUrl}/og-image.png`,
-      contactPoint: {
-        "@type": "ContactPoint",
-        telephone: "+82-2-2693-3569",
-        contactType: "sales",
-        areaServed: "KR",
-        availableLanguage: ["ko"],
-      },
-    },
-    {
-      "@type": "WebSite",
-      "@id": `${siteUrl}/#website`,
-      name: SEO.siteName,
-      alternateName: SEO.siteNameKo,
-      url: siteUrl,
-      inLanguage: "ko-KR",
-      publisher: {
-        "@id": `${siteUrl}/#organization`,
-      },
-    },
-  ],
-};
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -104,16 +70,12 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: safeJsonLd(siteJsonLd) }}
-        />
         <div className="site-shell">
-          <Navbar />
+          <PublicOnly><Navbar /></PublicOnly>
           <main className="min-h-screen">{children}</main>
-          <Footer />
+          <PublicOnly><Footer /></PublicOnly>
         </div>
-        <GoogleAnalytics />
+        <PublicScripts siteUrl={siteUrl} />
       </body>
     </html>
   );

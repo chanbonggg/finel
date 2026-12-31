@@ -96,22 +96,33 @@ Finel server block described in [the operations guide](../deploy/ops/README.md).
 
 ## Production environment contract
 
-The server-local root `.env` is never committed. It supplies Compose interpolation
+The shared proxy deployment uses `--env-file /srv/secrets/finel/finel.env`. The bundled stack uses a local root `.env`. Keep both out of Git. The environment file supplies Compose interpolation
 and backend/PostgreSQL runtime variables. Required categories are:
 
 | Category | Variables | Consumer |
 | --- | --- | --- |
 | Database | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL, Spring |
 | Rate limiting | `TRUSTED_PROXY_CIDRS` (empty by default) | Spring |
-| Public routing | `PUBLIC_SITE_URL`, `FRONTEND_ORIGIN` | Compose build, Spring CORS |
+| Public routing | `PUBLIC_SITE_URL`, `ADMIN_HOST`, `FRONTEND_ORIGIN` | Compose build, Next runtime, Spring CORS |
 | Analytics (optional) | `GA_MEASUREMENT_ID` | Compose build (frontend) |
 | Cookie/auth | `JWT_SECRET`, `AUTH_COOKIE_SECURE=true`, `AUTH_COOKIE_DOMAIN` | Spring |
 | External services | `MAIL_*`, `CLOUDINARY_*` | Spring |
 | Migration | `SPRING_FLYWAY_ENABLED` | Spring |
 | Cache invalidation | `NEXT_REVALIDATE_URL`, `REVALIDATE_SECRET` | Spring; secret also frontend runtime |
 
-`PUBLIC_SITE_URL` is a public HTTPS URL. `FRONTEND_ORIGIN` must exactly match its
-origin. `AUTH_COOKIE_DOMAIN` remains blank for a single-host deployment.
+Set `PUBLIC_SITE_URL` to the public HTTPS origin without a trailing slash.
+Compose requires `ADMIN_HOST=admin.finel.co.kr` and sets Spring's
+`FRONTEND_ORIGIN` to `${PUBLIC_SITE_URL},https://${ADMIN_HOST}`. Keep
+`AUTH_COOKIE_DOMAIN` blank. Each host uses its own same-origin `/api`.
+
+Apply the shared proxy noindex configuration first. Add the admin Tunnel hostname and verify DNS before deployment to avoid losing
+admin access. Keep the Nginx robots map aligned with `ADMIN_HOST` for API and
+proxy responses. Next reads the bare DNS name at runtime and disables admin
+routing if missing, malformed or equal to a public hostname. Only this host serves login at `/login` and
+the verified dashboard at `/`. All direct `/chanyoung` paths return 404.
+Admin responses carry `X-Robots-Tag: noindex, nofollow`, robots disallows all
+crawling and sitemap returns 404. Admin HTML uses `private, no-store` and omits GA, public canonical, Open Graph and site JSON-LD. Public canonical URLs still use the public origin.
+The `docker-compose.neon.yml` smoke configuration omits `ADMIN_HOST`, so it cannot serve the admin UI.
 
 ## Cache invalidation contract
 

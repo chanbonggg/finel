@@ -1,14 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { adminRoutes } from '@/lib/admin-routes';
 import { login } from '@/lib/api/auth';
 
 export default function AdminLoginPage() {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const router = useRouter();
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -17,7 +16,8 @@ export default function AdminLoginPage() {
         try {
             const data = await login(username.trim(), password);
             if (data.success !== true) throw new Error(data.message || '로그인에 실패했습니다.');
-            router.replace('/chanyoung');
+            // Recheck the new cookie even if Next prefetched a redirect before login.
+            window.location.replace(adminRoutes.home);
         } catch (error) {
             const value = error as Error & { status?: number; errorCode?: string; data?: { message?: string; errorCode?: string } };
             const status = value.status;

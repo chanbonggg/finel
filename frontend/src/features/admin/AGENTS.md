@@ -2,7 +2,7 @@
 
 ## 책임
 
-`features/admin`은 관리자 제품·카테고리·문의 UI와 해당 client hook을 소유한다. route는 `app/chanyoung`, HTTP 계약은 `lib/api`가 소유한다.
+`features/admin`은 관리자 제품·카테고리·문의 UI와 해당 client hook을 소유한다. 내부 route는 `app/chanyoung`, 브라우저 경로(`/`, `/login`)는 `lib/admin-routes.ts`, HTTP 계약은 `lib/api`가 소유한다.
 
 ## 규칙
 

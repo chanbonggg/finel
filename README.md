@@ -112,6 +112,14 @@ cd backend
 .\gradlew.bat bootRun --args="--spring.profiles.active=devdb"
 ```
 
+### 로컬 관리자 접속
+
+`frontend/.env.local`에 `ADMIN_HOST=admin.localhost`, `NEXT_PUBLIC_API_BASE_URL=/api`, `SERVER_API_BASE_URL=http://localhost:8080`을 설정합니다.
+루트 `.env`에는 `FRONTEND_ORIGIN=http://localhost:3000,http://admin.localhost:3000`을 설정합니다.
+Spring과 `npm run dev`를 다시 시작하고 [관리자 로그인](http://admin.localhost:3000/login)을 엽니다.
+이름이 해석되지 않으면 hosts 파일에 `127.0.0.1 admin.localhost`를 추가합니다.
+개발 서버가 `/api`를 Spring으로 전달하므로 로그인 쿠키는 관리자 호스트에만 저장됩니다. 로그인 성공 후 목록 주소는 `/`입니다.
+
 ## 환경변수
 
 | 이름 | 설명 |
@@ -121,13 +129,15 @@ cd backend
 | `NEXT_PUBLIC_SITE_URL` | canonical, sitemap 등에 사용하는 공개 사이트 주소 |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | (선택) GA4 측정 ID `G-XXXXXXXXXX`. 비어 있거나 형식이 틀리면 분석 코드를 넣지 않는다. 빌드 시점에 반영되므로 바꾸면 프론트 이미지를 다시 빌드한다. 배포 compose에서는 `GA_MEASUREMENT_ID`로 전달 |
 | `REVALIDATE_SECRET` | Spring이 Next 캐시 갱신을 호출할 때 두 서비스가 공유하는 비밀값 |
-| `FRONTEND_ORIGIN` | Spring CORS 허용 origin |
+| `ADMIN_HOST` | Next 서버 런타임 관리자 호스트명(예시 `admin.finel.co.kr`). 프로토콜·포트·경로 제외. 누락·형식 오류 시 관리자 화면 차단 |
+| `PUBLIC_SITE_URL` | Compose에서 공개 메타데이터와 CORS에 사용하는 www HTTPS origin |
+| `FRONTEND_ORIGIN` | Spring CORS 허용 origin 목록. Compose는 `PUBLIC_SITE_URL,https://${ADMIN_HOST}` 전달 |
 | `DB_URL` | PostgreSQL JDBC URL |
 | `DB_USERNAME` | DB 사용자명 |
 | `DB_PASSWORD` | DB 비밀번호 |
 | `JWT_SECRET` | 관리자 인증 JWT 서명 secret, 최소 32바이트 권장 |
 | `AUTH_COOKIE_SECURE` | HTTPS 환경에서 인증 쿠키 Secure 적용 여부 |
-| `AUTH_COOKIE_DOMAIN` | 운영 도메인 쿠키 공유가 필요할 때 설정 |
+| `AUTH_COOKIE_DOMAIN` | 비워 두어 관리자 쿠키를 host-only로 유지 |
 | `MAIL_*` | 문의 알림 메일 SMTP 설정 |
 | `CLOUDINARY_*` | 제품 이미지 업로드용 Cloudinary 설정 |
 

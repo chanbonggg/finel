@@ -44,4 +44,6 @@ MAIL_PORT
 
 로컬에서 관리자 계정이 없는 빈 개발 DB를 사용할 때만 `ADMIN_BOOTSTRAP_ENABLED=true`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`를 설정한다. 계정이 이미 있으면 bootstrap은 비활성화한다.
 
-로컬에서는 `AUTH_COOKIE_SECURE=false`, `AUTH_COOKIE_DOMAIN` 미설정을 사용한다. 프론트가 `www.finel.co.kr`, API가 `api.finel.co.kr`이고 Next `/chanyoung` proxy가 인증을 확인하는 운영 구조에서는 `AUTH_COOKIE_SECURE=true`, `AUTH_COOKIE_DOMAIN=finel.co.kr`가 필요하다.
+로컬은 `AUTH_COOKIE_SECURE=false`, 운영 HTTPS는 `AUTH_COOKIE_SECURE=true`다. 두 환경 모두 `AUTH_COOKIE_DOMAIN`을 비워 host-only 쿠키를 유지한다.
+
+공개 사이트와 `admin.finel.co.kr`은 각각 같은 origin의 `/api`를 사용한다. 관리자 쿠키는 www로 전달되지 않는다. Next proxy는 관리자 `/` 접근 시 Spring `GET /api/auth/verify`로 인증을 확인한다. 운영 Compose는 `FRONTEND_ORIGIN`에 공개 사이트와 관리자 HTTPS origin을 콤마로 연결해 전달한다.
