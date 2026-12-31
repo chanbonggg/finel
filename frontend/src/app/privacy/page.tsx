@@ -30,7 +30,7 @@ export default function PrivacyPolicyPage() {
                 </ul>
 
                 <h2>4. 개인정보처리의 위탁 및 국외 이전</h2>
-                <p>회사는 안정적인 서비스 제공을 위해 아래와 같이 업무를 위탁하고 있으며, 서버 호스팅의 경우 데이터가 국외에 저장될 수 있습니다.</p>
+                <p>회사는 안정적인 서비스 제공을 위해 아래와 같이 업무를 위탁하고 있으며, 이 과정에서 개인정보가 국외에서 처리될 수 있습니다.</p>
                 <div className="overflow-x-auto">
                     <table className="min-w-full border-t">
                         <thead>
@@ -42,9 +42,14 @@ export default function PrivacyPolicyPage() {
                         </thead>
                         <tbody>
                             <tr>
-                                <td className="p-2 border-b">Vercel, Inc.</td>
-                                <td className="p-2 border-b">웹 호스팅 및 서버 관리</td>
-                                <td className="p-2 border-b text-sm">미국 / 서비스 이용 시</td>
+                                <td className="p-2 border-b">Cloudflare, Inc.</td>
+                                <td className="p-2 border-b">웹사이트 접속 중계 및 보안</td>
+                                <td className="p-2 border-b text-sm">미국 등 / 서비스 이용 시</td>
+                            </tr>
+                            <tr>
+                                <td className="p-2 border-b">Google LLC</td>
+                                <td className="p-2 border-b">문의 접수 메일 발송</td>
+                                <td className="p-2 border-b text-sm">미국 등 / 문의 접수 시</td>
                             </tr>
                         </tbody>
                     </table>
@@ -54,10 +59,10 @@ export default function PrivacyPolicyPage() {
                 <p>이용자는 언제든지 자신의 개인정보에 대해 열람, 정정, 삭제, 처리정지를 요청할 수 있습니다. 권리 행사는 [김치완 대표님]에게 이메일 또는 서면으로 연락주시면 지체 없이 조치하겠습니다.</p>
 
                 <h2>6. 개인정보 자동 수집 장치의 설치·운영 및 거부</h2>
-                <p>회사는 이용자에게 개별적인 맞춤서비스를 제공하기 위해 정보를 저장하고 수시로 불러오는 ‘쿠키(cookie)’를 사용합니다.</p>
+                <p>회사는 웹사이트 운영을 위해 이용자의 브라우저에 정보를 저장하고 불러오는 ‘쿠키(cookie)’를 사용합니다.</p>
                 <ul>
-                    <li><strong>설치 목적:</strong> 이용자의 접속 빈도나 방문 시간 분석 등을 통한 서비스 개선</li>
-                    <li><strong>거부 방법:</strong> 웹 브라우저 설정에서 쿠키 저장을 거부할 수 있습니다. (단, 거부 시 서비스 이용에 일부 불편이 있을 수 있습니다.)</li>
+                    <li><strong>설치 목적:</strong> 문의 양식 보안(위조 요청 방지) 및 관리자 로그인 유지</li>
+                    <li><strong>거부 방법:</strong> 웹 브라우저 설정에서 쿠키 저장을 거부하거나 저장된 쿠키를 삭제할 수 있습니다. (단, 거부 시 문의 양식을 이용하지 못할 수 있습니다.)</li>
                 </ul>
 
                 <h2>7. 개인정보 보호책임자</h2>
@@ -70,8 +75,8 @@ export default function PrivacyPolicyPage() {
                 </div>
 
                 <p className="text-sm text-gray-400 mt-12 border-t pt-4">
-                    공고일자: 2026년 1월 31일<br />
-                    시행일자: 2026년 1월 31일
+                    공고일자: 2026년 12월 31일<br />
+                    시행일자: 2026년 12월 31일
                 </p>
             </div>
         </div>
