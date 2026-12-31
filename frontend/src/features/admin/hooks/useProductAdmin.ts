@@ -1,6 +1,7 @@
 'use client';
 
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { adminRoutes } from '@/lib/admin-routes';
 import { useRouter } from 'next/navigation';
 import { createCategory, deleteCategory, getCategories } from '@/lib/api/categories';
 import { createProduct, deleteProduct, getProducts, updateProduct, uploadProductImage } from '@/lib/api/products';
@@ -36,7 +37,7 @@ export function useProductAdmin() {
         const { status, code, message } = errorDetails(error);
         if (status === 401) {
             alert('관리자 세션이 만료되었습니다. 다시 로그인해 주세요.');
-            router.replace('/chanyoung/login');
+            router.replace(adminRoutes.login);
             return;
         }
         if (status === 403 && code === 'CSRF_INVALID') {

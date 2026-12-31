@@ -40,30 +40,8 @@ PostgreSQL
 
 ### Base URL
 
-현재 프론트는 같은 Next.js 서버 안의 상대 경로를 호출한다.
-
-```ts
-fetch('/api/products')
-```
-
-Spring 전환 후에는 다음처럼 API 서버 주소를 붙여야 한다.
-
-```ts
-fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/products`)
-```
-
-초기 로컬 개발 기준:
-
-```text
-Frontend: http://localhost:3000
-Backend:  http://localhost:8080
-```
-
-따라서 로컬 API Base URL은 다음과 같이 잡을 수 있다.
-
-```text
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8080
-```
+브라우저는 `NEXT_PUBLIC_API_BASE_URL=/api`를 사용한다. `lib/api`는 경로의 `/api`를 한 번만 붙인다.
+로컬 Next 서버는 `SERVER_API_BASE_URL=http://localhost:8080`으로 Spring을 호출한다.
 
 ### Content-Type
 
@@ -203,13 +181,15 @@ fetch(url, {
 Spring CORS 설정도 다음 조건을 만족해야 한다.
 
 ```text
-allowedOrigins: http://localhost:3000
+allowedOrigins: http://localhost:3000,http://admin.localhost:3000
 allowCredentials: true
 allowedMethods: GET, POST, PATCH, DELETE, OPTIONS
 allowedHeaders: Content-Type, X-XSRF-TOKEN
 ```
 
-같은 도메인 프록시를 쓰면 이 변경을 줄일 수 있다.
+운영과 로컬 개발 모두 브라우저는 각 호스트의 `/api`를 사용한다. 운영은 Nginx, 로컬은 Next 개발 서버가 Spring으로 전달한다.
+운영 Compose는 HTTPS 종료 후에도 두 Origin을 허용하도록 `FRONTEND_ORIGIN=${PUBLIC_SITE_URL},https://${ADMIN_HOST}`를 전달한다.
+`AUTH_COOKIE_DOMAIN`은 비워 두며 관리자 호스트에서 발급받은 쿠키는 www로 전달되지 않는다.
 
 ## 4. DB 모델 기준
 
@@ -454,7 +434,7 @@ createdAt: LocalDateTime
 현재 호출 위치:
 
 ```text
-src/app/admin/login/page.tsx
+src/app/chanyoung/login/page.tsx
 ```
 
 Request:
@@ -504,7 +484,7 @@ Set-Cookie: auth_token=<jwt>; HttpOnly; Path=/; Max-Age=43200; SameSite=Lax
 쿠키 환경별 정책:
 
 - 로컬 개발: `SameSite=Lax`, `Secure=false`, `Domain` 미설정
-- 운영 same-site 배포: `SameSite=Lax`, `Secure=true`, 필요할 때만 `Domain` 설정
+- 운영 same-site 배포: `SameSite=Lax`, `Secure=true`, `Domain` 미설정
 - 운영 cross-site 배포: 지원하지 않음. same-site custom domain 또는 reverse proxy로 변경
 - `SameSite=Strict`는 프론트와 백엔드가 다른 site일 때 관리자 인증을 깨뜨릴 수 있으므로 기본값으로 쓰지 않는다.
 
@@ -567,7 +547,7 @@ AuthController.login()
 현재 호출 위치:
 
 ```text
-src/app/admin/page.tsx
+src/app/chanyoung/page.tsx
 ```
 
 Request:
@@ -705,7 +685,7 @@ GET /api/auth/csrf
 현재 호출 위치:
 
 ```text
-src/hooks/useProductAdmin.ts
+src/features/admin/hooks/useProductAdmin.ts
 src/app/products/page.tsx
 src/app/contact/page.tsx
 ```
@@ -981,7 +961,7 @@ ProductController.getFeaturedProducts(limit)
 현재 호출 위치:
 
 ```text
-src/hooks/useProductAdmin.ts
+src/features/admin/hooks/useProductAdmin.ts
 ```
 
 인증:
@@ -1093,7 +1073,7 @@ ProductController.createProduct()
 현재 호출 위치:
 
 ```text
-src/hooks/useProductAdmin.ts
+src/features/admin/hooks/useProductAdmin.ts
 ```
 
 주의:
@@ -1163,7 +1143,7 @@ ProductController.getProduct(id)
 현재 호출 위치:
 
 ```text
-src/hooks/useProductAdmin.ts
+src/features/admin/hooks/useProductAdmin.ts
 ```
 
 인증:
@@ -1276,7 +1256,7 @@ ProductController.updateProduct(id, request)
 현재 호출 위치:
 
 ```text
-src/hooks/useProductAdmin.ts
+src/features/admin/hooks/useProductAdmin.ts
 ```
 
 인증:
@@ -1427,7 +1407,7 @@ List<Product> findTop10ByNameContainingIgnoreCaseAndIsVisibleTrueOrderByCreatedA
 현재 호출 위치:
 
 ```text
-src/hooks/useProductAdmin.ts
+src/features/admin/hooks/useProductAdmin.ts
 src/app/products/page.tsx
 ```
 
@@ -1558,7 +1538,7 @@ CategoryController.getCategory(id)
 현재 호출 위치:
 
 ```text
-src/hooks/useProductAdmin.ts
+src/features/admin/hooks/useProductAdmin.ts
 ```
 
 인증:
@@ -1656,7 +1636,7 @@ CategoryController.createCategory()
 현재 호출 위치:
 
 ```text
-src/hooks/useProductAdmin.ts
+src/features/admin/hooks/useProductAdmin.ts
 ```
 
 인증:
@@ -1741,7 +1721,7 @@ CategoryController.deleteCategory(id)
 현재 호출 위치:
 
 ```text
-src/hooks/useInquiry.ts
+src/features/contact/hooks/useInquiry.ts
 ```
 
 인증:
@@ -1996,7 +1976,7 @@ InquiryController.createInquiry()
 현재 호출 위치:
 
 ```text
-src/hooks/useInquiry.ts
+src/features/contact/hooks/useInquiry.ts
 ```
 
 인증:
@@ -2131,18 +2111,12 @@ PublicMetaController.getSitemapData()
 
 ## 11. 관리자 보호 규칙
 
-현재 `src/proxy.ts` 기준 보호 규칙:
+관리자 UI는 런타임 `ADMIN_HOST`에서만 제공한다. 설정 누락·형식 오류 시 관리자 UI를 제공하지 않는다.
+`/login`에서 CSRF 발급 후 로그인하고 성공하면 `/`로 이동한다. `/chanyoung`과 그 하위 경로는 내부 rewrite 전용이며 모든 호스트에서 직접 요청 시 404다.
 
-```text
-/admin
-/admin/**
-```
-
-로그인 페이지 제외:
-
-```text
-/admin/login
-```
+`src/proxy.ts`는 관리자 `/` 요청의 인증 쿠키를 Spring `GET /api/auth/verify`에 전달한다. 200일 때만 목록을 표시한다.
+쿠키·API 설정 누락, 통신 실패, timeout, 그 외 응답은 `/login`으로 이동한다. Next는 JWT를 해석하지 않는다.
+관리자 API 401과 로그아웃 성공 시에도 `/login`으로 이동한다. 실제 API 권한 검증은 Spring이 담당한다.
 
 API 보호:
 
@@ -2161,25 +2135,6 @@ DELETE /api/categories            관리자
 GET    /api/inquiries             관리자
 POST   /api/inquiries             공개
 DELETE /api/inquiries/{id}        관리자
-```
-
-Spring 인증 전환 후 `/admin` 페이지 보호 결정:
-
-```text
-Next.js는 JWT를 직접 검증하지 않는다.
-src/proxy.ts는 auth_token 쿠키를 Spring GET /api/auth/verify로 전달해 200/401만 판단한다.
-verify 성공이면 /admin 접근 허용.
-verify 실패이면 /admin/login으로 redirect하고 auth_token 삭제.
-src/lib/admin-auth.ts의 JWT_SECRET 기반 검증은 Spring 전환 완료 후 제거한다.
-Next.js 런타임에 JWT_SECRET을 필수로 두지 않는다.
-```
-
-주의:
-
-```text
-/admin 페이지 guard는 UX 보호다.
-보안의 최종 경계는 Spring 관리자 API의 401 응답이다.
-프론트 guard가 있어도 Spring 관리자 API 보호를 생략하지 않는다.
 ```
 
 Spring Security에서는 다음처럼 생각하면 된다.
@@ -2227,13 +2182,13 @@ Security matcher는 query parameter를 구분하지 않으므로 `GET /api/produ
 Spring 이전 시 아래 API 호출 파일들을 수정하게 된다.
 
 ```text
-src/app/admin/login/page.tsx
-src/app/admin/page.tsx
+src/app/chanyoung/login/page.tsx
+src/app/chanyoung/page.tsx
 src/app/contact/page.tsx
 src/app/products/page.tsx
 src/components/ProductSearch.tsx
-src/hooks/useInquiry.ts
-src/hooks/useProductAdmin.ts
+src/features/contact/hooks/useInquiry.ts
+src/features/admin/hooks/useProductAdmin.ts
 ```
 
 현재 브라우저 fetch 호출 목록:

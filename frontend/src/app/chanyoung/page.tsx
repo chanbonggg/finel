@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { adminRoutes } from '@/lib/admin-routes';
 import InquiryTab from '@/features/admin/components/InquiryTap'
 import ProductTab from '@/features/admin/components/ProductTap';
 import { logout } from '@/lib/api/auth';
@@ -9,14 +9,13 @@ import { logout } from '@/lib/api/auth';
 export default function AdminPage() {
     const [activeTab, setActiveTab] = useState("inquiry");
     const [isLoggingOut, setIsLoggingOut] = useState(false);
-    const router = useRouter();
 
     const handleLogout = async () => {
         if (isLoggingOut) return;
         setIsLoggingOut(true);
         try {
             await logout();
-            router.replace('/chanyoung/login');
+            window.location.replace(adminRoutes.login);
         } catch (error) {
             const value = error as Error & { status?: number; data?: { message?: string } };
             alert(value.data?.message || value.message || '로그아웃에 실패했습니다. 다시 시도해 주세요.');

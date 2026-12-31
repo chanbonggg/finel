@@ -48,7 +48,7 @@ frontend/.env.local       Next: API URL, site URL, revalidation secret
 ## 라우팅과 API
 
 - 공개 페이지: `/`, `/products`, `/products/[id]`, `/contact`, `/about`
-- 관리자: `/chanyoung`, `/chanyoung/login`
+- 관리자: `ADMIN_HOST`의 `/`, `/login`. 내부 `/chanyoung` 직접 요청은 404
 - Spring API: `/api/auth`, `/api/products`, `/api/categories`, `/api/inquiries`, `/api/uploads`, `/api/sitemap-data`
 - Next `proxy.ts`는 관리자 페이지 접근 시 Spring `/api/auth/verify`를 호출한다.
 
@@ -56,7 +56,7 @@ frontend/.env.local       Next: API URL, site URL, revalidation secret
 
 - Spring은 서버 세션 없이 요청마다 `auth_token` HttpOnly JWT 쿠키를 검증하고 관리자 변경 요청에는 CSRF 토큰도 요구한다. 공개 경로는 잘못된 인증 쿠키를 무시한다.
 - 로컬은 `AUTH_COOKIE_SECURE=false`, `AUTH_COOKIE_DOMAIN` 미설정이다.
-- 운영 HTTPS는 `AUTH_COOKIE_SECURE=true`다. `www.finel.co.kr`과 `api.finel.co.kr` 분리 시 `AUTH_COOKIE_DOMAIN=finel.co.kr`가 필요하다.
+- 운영 HTTPS는 `AUTH_COOKIE_SECURE=true`다. 각 호스트의 `/api`로 요청하고 `AUTH_COOKIE_DOMAIN`은 비워 둔다.
 - Cloudinary 업로드는 Spring의 `CLOUDINARY_*` 설정을 사용하며, API secret은 `NEXT_PUBLIC_*`로 노출하지 않는다.
 - 문의는 DB 저장 후 SMTP 메일을 발송한다.
 

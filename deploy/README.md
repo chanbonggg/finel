@@ -11,7 +11,7 @@ launch.
 2. Copy `.env.production.example` to the repository-root `.env` and replace every
    placeholder with production values. Keep `SPRING_FLYWAY_ENABLED=false` for an
    existing database unless its Flyway baseline has been separately approved.
-3. Configure the Tunnel public hostname (for example, `www.finel.co.kr`) to
+3. Configure both Tunnel public hostnames (`www.finel.co.kr` and `admin.finel.co.kr`) before deploying. Set `ADMIN_HOST=admin.finel.co.kr` and point both hosts to
    target `http://127.0.0.1:8081`. Cloudflare terminates TLS; do not add local
    certificate files or open public ports 80/443 for this stack.
 

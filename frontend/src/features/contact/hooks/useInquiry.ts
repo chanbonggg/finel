@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { adminRoutes } from '@/lib/admin-routes';
 import { useRouter } from 'next/navigation';
 import { deleteInquiry, getInquiries } from '@/lib/api/inquiries';
 import type { Inquiry } from '@/lib/api/types';
@@ -19,7 +20,7 @@ export function useInquiry() {
         const message = value?.data?.message || value?.message;
         if (status === 401) {
             alert('관리자 세션이 만료되었습니다. 다시 로그인해 주세요.');
-            router.replace('/chanyoung/login');
+            router.replace(adminRoutes.login);
         } else if (status === 403 && code === 'CSRF_INVALID') {
             alert('보안 토큰이 만료되었습니다. 요청을 다시 실행해 주세요.');
         } else if (status === 403) {
